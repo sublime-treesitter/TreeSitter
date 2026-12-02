@@ -4,7 +4,7 @@ Public-facing functions to interface with Tree-sitter, designed for use by other
 Example usage: `from sublime_tree_sitter import get_tree_dict`
 """
 
-from TreeSitter.src.api import (  # type: ignore
+from TreeSitter.src.api import (
     BreadcrumbDict,
     CaptureDict,
     InjectedNode,
@@ -39,7 +39,7 @@ from TreeSitter.src.api import (  # type: ignore
     show_node_under_selection,
     walk_tree,
 )
-from TreeSitter.src.core import TreeDict  # type: ignore
+from TreeSitter.src.core import TreeDict
 
 __all__ = [
     "BreadcrumbDict",

@@ -4,5 +4,5 @@
 
 ruff check src load.py tests
 ruff format --check src load.py tests
-pyright src load.py
+ty check src load.py
 uv run pytest

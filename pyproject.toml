@@ -3,8 +3,8 @@ name = "sublime-tree-sitter"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
-    "tree-sitter==0.26.0",
-    "tree-sitter-language-pack==1.14.3",
+    "tree-sitter==0.27.0",
+    "tree-sitter-language-pack==2.2.0",
 ]
 
 [dependency-groups]

@@ -54,9 +54,9 @@ def test_get_installed_language_names_excludes_removed_but_still_cached_language
     from `installed_languages`. The `TreeSitter: Remove Language` quick panel used to mark "installed" solely from the
     disk cache, so a removed language (e.g. `zsh`) kept showing up as ✅ forever. "Installed" now requires both.
     """
-    import tree_sitter_language_pack as tslp
-
-    monkeypatch.setattr(tslp, "downloaded_languages", lambda: ["python", "zsh"])  # "zsh" downloaded once, then removed
+    monkeypatch.setattr(
+        core, "get_downloaded_language_names", lambda: {"python", "zsh"}
+    )  # "zsh" downloaded once, then removed
     monkeypatch.setattr(core, "get_settings_dict", lambda: {"installed_languages": ["python"]})
 
     installed = core.get_installed_language_names()

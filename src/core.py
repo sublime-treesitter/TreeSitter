@@ -36,6 +36,7 @@ It has the following limitations:
 
 from __future__ import annotations
 
+import functools
 import re
 import time
 from dataclasses import dataclass
@@ -179,7 +180,7 @@ def instantiate_languages(only_downloaded: bool = False):
     injection, rather than fetched on first use.
     """
     try:
-        from tree_sitter_language_pack import downloaded_languages, get_language
+        from tree_sitter_language_pack import get_language
     except ImportError:
         log(
             "`tree_sitter_language_pack` isn't installed: Package Control should install it for you, after which you should restart Sublime Text",
@@ -190,7 +191,7 @@ def instantiate_languages(only_downloaded: bool = False):
     settings_dict = get_settings_dict()
     language_names = settings_dict["installed_languages"]
     language_name_to_scopes = get_language_name_to_scopes(mutable_settings.d)
-    cached_language_names = set(downloaded_languages()) if only_downloaded else None
+    cached_language_names = get_downloaded_language_names() if only_downloaded else None
 
     for name in set(language_names):
         scopes = language_name_to_scopes.get(name, [])
@@ -298,21 +299,16 @@ def get_injected_language(name: str, only_downloaded: bool) -> tuple[str, Langua
     the main thread. In that case, a language that isn't cached yet is fetched on a background thread instead (see
     `download_injected_language_in_background`), so it's available next time without the user installing anything.
     """
-    from tree_sitter_language_pack import (
-        detect_language_from_extension,
-        downloaded_languages,
-        get_language,
-        has_language,
-    )
+    from tree_sitter_language_pack import detect_language_from_extension, get_language
 
-    resolved_name = name if has_language(name) else detect_language_from_extension(name.lower())
+    resolved_name = name if has_language_name(name) else detect_language_from_extension(name.lower())
     if not resolved_name:
         return None
 
     if resolved_name in LANGUAGE_NAME_TO_INJECTED_LANGUAGE:
         return resolved_name, LANGUAGE_NAME_TO_INJECTED_LANGUAGE[resolved_name]
 
-    if only_downloaded and resolved_name not in downloaded_languages():
+    if only_downloaded and resolved_name not in get_downloaded_language_names():
         download_injected_language_in_background(resolved_name)
         return None
 
@@ -875,10 +871,19 @@ def get_all_language_names() -> list[str]:
     return manifest_languages()
 
 
-def get_downloaded_language_names() -> set[str]:
-    from tree_sitter_language_pack import downloaded_languages
+@functools.cache
+def get_pack():
+    from tree_sitter_language_pack import Pack
 
-    return set(downloaded_languages())
+    return Pack.default()
+
+
+def get_downloaded_language_names() -> set[str]:
+    return set(get_pack().downloaded_languages())
+
+
+def has_language_name(name: str) -> bool:
+    return get_pack().has_language(name)
 
 
 def get_installed_language_names() -> set[str]:

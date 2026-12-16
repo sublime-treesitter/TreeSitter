@@ -173,8 +173,8 @@ def test_get_tags_query_s_returns_bundled_query_when_available():
 
 
 def test_get_tags_query_s_empty_when_unavailable():
-    # `markdown` doesn't ship a tags query in tree_sitter_language_pack
-    assert api.get_tags_query_s("markdown") == ""
+    # `json` doesn't ship a tags query in tree_sitter_language_pack (which languages do changes between its versions)
+    assert api.get_tags_query_s("json") == ""
     assert api.get_tags_query_s("not-a-real-language") == ""
 
 

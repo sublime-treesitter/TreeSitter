@@ -3,7 +3,6 @@ from __future__ import annotations
 import time
 import types
 
-import tree_sitter_language_pack as tslp
 from tree_sitter import Parser
 from tree_sitter_language_pack import get_language
 
@@ -149,7 +148,7 @@ def test_get_injected_language_only_downloaded_self_heals_in_background(monkeypa
     monkeypatch.setattr(core, "LANGUAGE_NAME_TO_INJECTED_LANGUAGE", {})
     monkeypatch.setattr(core, "INJECTED_LANGUAGES_DOWNLOADING", set())
     # Force the "not cached" branch regardless of this machine's real `tree_sitter_language_pack` cache state
-    monkeypatch.setattr(tslp, "downloaded_languages", list)
+    monkeypatch.setattr(core, "get_downloaded_language_names", set)
 
     assert core.get_injected_language(name, only_downloaded=True) is None
 
@@ -231,7 +230,10 @@ def test_get_captures_from_nodes_falls_back_to_tags_query_for_injected_go(monkey
 
 
 def test_get_captures_from_nodes_skips_injected_language_with_no_query(monkeypatch):
-    # `toml` has neither a bundled `symbols.scm` nor a tree_sitter_language_pack "tags" query
+    # `toml` has no bundled `symbols.scm`; newer `tree_sitter_language_pack` versions ship a "tags" query for it, older
+    # ones don't, so force the "no query" case
+    real_get_tags_query_s = api.get_tags_query_s
+    monkeypatch.setattr(api, "get_tags_query_s", lambda name: "" if name == "toml" else real_get_tags_query_s(name))
     tree_dict = _make_markdown_tree_dict(monkeypatch)
     fake_view = types.SimpleNamespace(buffer_id=lambda: 1)
 

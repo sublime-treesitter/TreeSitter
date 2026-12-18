@@ -329,3 +329,28 @@ def test_text_change_listener_logs_slow_parse_even_without_debug(monkeypatch):
     (message, *_rest), kwargs = logged[0]
     assert "took" in message
     assert kwargs.get("with_status") is True
+
+
+def test_pack_functions_work_from_any_thread():
+    """
+    Regression test: `Pack` is `unsendable` in PyO3, so a single shared instance panics when used from a thread other
+    than the one that created it. ST calls into the plugin from its main thread, async thread and our installer threads.
+    """
+    import threading
+
+    core.get_pack()  # create this thread's pack first, so a shared instance would belong to the wrong thread below
+    results: list[object] = []
+
+    def worker():
+        try:
+            results.append(core.has_language_name("python"))
+            results.append(bool(core.get_downloaded_language_names() is not None))
+        except BaseException as e:  # PyO3's `PanicException` derives from `BaseException`
+            results.append(e)
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    thread.join()
+
+    assert results == [True, True]
+    assert core.get_pack() is core.get_pack()

@@ -36,8 +36,8 @@ It has the following limitations:
 
 from __future__ import annotations
 
-import functools
 import re
+import threading
 import time
 from dataclasses import dataclass
 from threading import Lock, Thread
@@ -871,11 +871,21 @@ def get_all_language_names() -> list[str]:
     return manifest_languages()
 
 
-@functools.cache
-def get_pack():
-    from tree_sitter_language_pack import Pack
+PACK_LOCAL = threading.local()
 
-    return Pack.default()
+
+def get_pack():
+    """
+    One `Pack` per thread. `Pack` is `unsendable` in PyO3: using it from any thread other than the one that created it
+    panics. ST calls into this plugin from the main thread, its async thread, and our own installer threads, so a
+    shared instance can't work. A `Pack` is cheap (about 0.1 MB, under 1 ms to create), and the on-disk cache is shared.
+    """
+    pack = getattr(PACK_LOCAL, "pack", None)
+    if pack is None:
+        from tree_sitter_language_pack import Pack
+
+        pack = PACK_LOCAL.pack = Pack.default()
+    return pack
 
 
 def get_downloaded_language_names() -> set[str]:
